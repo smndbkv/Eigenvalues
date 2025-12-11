@@ -2,8 +2,16 @@
 #include <math.h>
 #include <time.h>
 #include "matrix.h"
+
+#include <fenv.h>
+int feenableexcept(int excepts);
+int fedisableexcept(int excepts);
+int fegetexcept(void);
+
 int main(int argc, char **argv)
 {
+    feenableexcept(FE_DIVBYZERO | FE_INVALID | FE_OVERFLOW | FE_UNDERFLOW);
+
     int n, m, k;
     double eps;
     char *filename = nullptr;
@@ -60,7 +68,7 @@ int main(int argc, char **argv)
     double res1 = tr(a, n), res2 = l2_norm(a, n);
 
     double t1 = clock();
-    to_threediagonal(a, n, eps, norm_matr_a);
+    to_threediagonal(a, n);
     t1 = (clock() - t1) / CLOCKS_PER_SEC;
 
     // printf("Matrix after first part of algorithm:\n");
@@ -72,7 +80,13 @@ int main(int argc, char **argv)
     t2 = (clock() - t2) / CLOCKS_PER_SEC;
 
     res1 = fabs(res1 - tr(a, n)) / norm_matr_a;
-    res2 = fabs(res2 - l2_norm(a, n)) / norm_matr_a;
+    double s = 0;
+    for (int i = 0; i < n; i++)
+    {
+        s += a[i * n + i] * a[i * n + i];
+    }
+    s = sqrt(s);
+    res2 = fabs(res2 - s) / norm_matr_a;
 
     // printf("Matrix after second part of algorithm:\n");
     // print_matrix(a, n, m);

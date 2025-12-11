@@ -150,7 +150,7 @@ double norm(double *a, int n)
     }
     return max;
 }
-void to_threediagonal(double *a, int n, double eps, double norm_matr_a)
+void to_threediagonal(double *a, int n)
 {
     double *x = new double[n];
     double *y = new double[n];
@@ -175,7 +175,7 @@ void to_threediagonal(double *a, int n, double eps, double norm_matr_a)
             x[j] = a[j * n + k];
         }
         double nrm = sqrt(x[k + 1] * x[k + 1] + s);
-        if (nrm < eps * norm_matr_a)
+        if (nrm < EPS)
         {
             continue;
         }
@@ -229,21 +229,64 @@ void to_threediagonal(double *a, int n, double eps, double norm_matr_a)
     delete[] x;
 }
 
+void to_zero(double *a, int n, int nn)
+{
+    int i, j;
+    for (i = 0; i < nn; i++)
+    {
+        for (j = 0; j < nn; j++)
+        {
+            if (i != j && i != j + 1 && j != i + 1)
+            {
+                a[i * n + j] = 0;
+            }
+        }
+    }
+}
 void find_eigenvalue(double *a, int n, double eps, double norm_matr_a, int &its)
 {
     int i, j, l;
     int k = 0;
     double s = 0;
     double *x0 = new double[n];
+    for (i = 0; i < n; i++)
+        x0[i] = 0;
     double *x1 = new double[n];
+    for (i = 0; i < n; i++)
+        x1[i] = 0;
+    double *diag = new double[n]();
+    double *diag_up = new double[n]();
+    double *diag_down = new double[n]();
+
+    print_matrix(a, n, 5);
+    i = 0;
+    diag_up[i] = a[i * n + i + 1];
+    diag[i] = a[i * n + i];
+    for (i = 1; i < n - 1; i++)
+    {
+        diag_up[i] = a[i * n + i + 1];
+        diag[i] = a[i * n + i];
+        diag_down[i - 1] = a[i * n + i - 1];
+    }
+    diag[i] = a[i * n + i];
+    diag_down[i - 1] = a[i * n + i - 1];
+
+    for (i = 0; i < n; i++)
+    {
+        printf("%lf ", diag_down[i]);
+    }
+    printf("\n");
     int iterate = 0;
     // double *y = new double[n];
     double alpha = 0;
-    const double param = 0.9; // 0 < param < 1
+    const double param = 0.9; // 0 <= param <= 1
     for (l = 0; l < n - 1; l++)
     {
         int nn = n - l;
-
+        // if (fabs(a[(nn - 1) * n + nn - 2]) < eps * norm_matr_a)
+        // {
+        //     continue;
+        // }
         // double shift = a[(nn - 1) * n + (nn - 1)] - 0.5 * a[(nn - 1) * n + (nn - 2)];
         // double shift = a[(nn - 1) * n + (nn - 1)] + 0.5 * a[(nn - 1) * n + (nn - 2)];
         double shift;
@@ -270,33 +313,35 @@ void find_eigenvalue(double *a, int n, double eps, double norm_matr_a, int &its)
             shift = r;
         }
 
+        // shift = a[(nn - 1) * n + (nn - 1)];
+        for (i = 0; i < nn; i++)
+        {
+            // a[i * n + i] -= shift;
+            diag[i] -= shift;
+        }
         for (iterate = 0; iterate < MAX_ITARATION; iterate++)
         {
             // №1 делаем свдиг
-            for (i = 0; i < nn; i++)
-            {
-                a[i * n + i] -= shift;
-            }
-            // print_matrix(a, n, 5, true);
+            // print_matrix(a, n, 51, true);
 
             // строим QR разложение для A_itr - shift * I
             for (k = 0; k < nn - 1; k++)
             {
-                s = a[(k + 1) * n + k] * a[(k + 1) * n + k];
-                double nrm_a = sqrt(a[k * n + k] * a[k * n + k] + s);
+                s = diag_down[k] * diag_down[k];
+                double nrm_a = sqrt(diag[k] * diag[k] + s);
                 // nrm_a = (a[k * n + k] < 0 ? nrm_a : -nrm_a);
-                x0[k] = a[k * n + k] - nrm_a;
-                x1[k] = a[(k + 1) * n + k];
+                x0[k] = diag[k] - nrm_a;
+                x1[k] = diag_down[k];
                 double nrm = sqrt(x0[k] * x0[k] + s);
-                if (nrm < eps * norm_matr_a)
+                if (nrm < EPS)
                 {
                     continue;
                 }
                 x0[k] = x0[k] / nrm;
                 x1[k] = x1[k] / nrm;
 
-                a[k * n + k] = nrm_a;
-                a[(k + 1) * n + k] = 0;
+                diag[k] = nrm_a;
+                diag_down[k] = 0;
                 for (j = k + 1; j < nn; j++)
                 {
                     alpha = 2 * (a[k * n + j] * x0[k] + a[(k + 1) * n + j] * x1[k]);
@@ -304,9 +349,12 @@ void find_eigenvalue(double *a, int n, double eps, double norm_matr_a, int &its)
                     a[(k + 1) * n + j] = a[(k + 1) * n + j] - alpha * x1[k];
                 }
             }
-            // находим A_{itr+1} = RQ + shift * I
+            // printf("iter  = %d\n", iterate);
+            // print_matrix(a, n, 10, true);
+            //  находим A_{itr+1} = RQ + shift * I
             for (k = 0; k < nn - 1; k++)
             {
+
                 for (j = k; j < nn; j++)
                 {
                     alpha = 2 * (a[j * n + k] * x0[k] + a[j * n + k + 1] * x1[k]);
@@ -317,16 +365,31 @@ void find_eigenvalue(double *a, int n, double eps, double norm_matr_a, int &its)
             for (i = 0; i < nn; i++)
             {
                 int h = (i + 3 < nn ? i + 3 : nn);
-                for (j = i; j < h; j++)
+                for (j = i + 1; j < h; j++)
                 {
+                    // if (i != nn - 1)
+                    // {
+                    //     if (a[j * n + i] < eps * norm_matr_a)
+                    //     {
+                    //         a[j * n + i] += eps * norm_matr_a;
+                    //     }
+                    //     else if (a[j * n + i] > -eps * norm_matr_a)
+                    //     {
+                    //         a[j * n + i] -= eps * norm_matr_a;
+                    //     }
+                    // }
                     a[i * n + j] = a[j * n + i];
                 }
-                a[i * n + i] += shift;
+                // a[i * n + i] += shift;
             }
             if (fabs(a[(nn - 1) * n + nn - 2]) < eps * norm_matr_a)
             {
                 break;
             }
+        }
+        for (i = 0; i < nn; i++)
+        {
+            a[i * n + i] += shift;
         }
         /*if (iterate == MAX_ITARATION)
         {
