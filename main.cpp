@@ -68,7 +68,7 @@ int main(int argc, char **argv)
     double res1 = tr(a, n), res2 = l2_norm(a, n);
 
     double t1 = clock();
-    to_threediagonal(a, n);
+    to_threediagonal(a, n, norm_matr_a);
     t1 = (clock() - t1) / CLOCKS_PER_SEC;
 
     // printf("Matrix after first part of algorithm:\n");
@@ -97,9 +97,8 @@ int main(int argc, char **argv)
         printf(" %10.3e", a[i * n + i]);
     }
     printf("\n");
-
+    // printf("%lf %lf\n", f1(n), f2(n));
     printf("%s : Residual1 = %e Residual2 = %e Iterations = %d Iterations1 = %d Elapsed1 = %.2f Elapsed2 = %.2f\n", argv[0], res1, res2, its, its / n, t1, t2);
-    // hessenberg(a, n);
 
     delete[] a;
 }
