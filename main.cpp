@@ -15,7 +15,7 @@ int main(int argc, char **argv)
     int n, m, k;
     double eps;
     char *filename = nullptr;
-    if (!((argc == 5 || argc == 6) && sscanf(argv[1], "%d", &n) == 1 && sscanf(argv[2], "%d", &m) == 1 && sscanf(argv[3], "%lf", &eps) == 1 && sscanf(argv[4], "%d", &k) == 1))
+    if (!((argc == 5 || argc == 6) && sscanf(argv[1], "%d", &n) == 1 && n > 0 && sscanf(argv[2], "%d", &m) == 1 && sscanf(argv[3], "%lf", &eps) == 1 && sscanf(argv[4], "%d", &k) == 1))
     {
         printf("Usage: %s n m eps k <filename>\n", argv[0]);
         return -1;

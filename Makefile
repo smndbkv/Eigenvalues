@@ -5,6 +5,8 @@ FLAGS_GPROF_O3 = -O3 -mfpmath=sse -fstack-protector-all -pg -g -W -Wall -Wextra 
 N = 4
 M = 5
 EPS = 1e-14
+F = 1
+LEN = 100
 TEST_FILES = /home/semyon/BOGACHEVTASK/5_sem/matrix_test/*.txt
 
 
@@ -35,5 +37,8 @@ test: a.out
 		./a.out $(N) $(M) $(EPS) 0 $$file; \
 		echo "---"; \
 	done
-
 .PHONY: test clean
+
+test_f:
+	@bash -c 'for ((i=0;i<=$(LEN);i++)); do ./a.out $$i $(M) $(EPS) $(F); done > log.txt'
+.PHONY: test using formula clean
